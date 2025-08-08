@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hidden Terminal Problem Animation</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 32px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 18px;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+            min-width: 200px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(52, 152, 219, 0.4);
+        }
+        
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn.problem {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3);
+        }
+        
+        .btn.solution {
+            background: linear-gradient(45deg, #27ae60, #229954);
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.3);
+        }
+        
+        .scenario-container {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .scenario {
+            flex: 1;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 25px;
+            border: 3px solid #dee2e6;
+            position: relative;
+            min-height: 500px;
+        }
+        
+        .scenario.active {
+            border-color: #3498db;
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.3);
+        }
+        
+        .scenario h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            font-size: 20px;
+        }
+        
+        .network-area {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: radial-gradient(circle, #ecf0f1, #bdc3c7);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #95a5a6;
+        }
+        
+        .node {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            color: white;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 4px solid white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .node:hover {
+            transform: scale(1.1);
+        }
+        
+        .node.nodeA {
+            background: linear-gradient(45deg, #9b59b6, #8e44ad);
+            top: 150px;
+            left: 50px;
+        }
+        
+        .node.nodeB {
+            background: linear-gradient(45deg, #e67e22, #d35400);
+            top: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .node.nodeC {
+            background: linear-gradient(45deg, #1abc9c, #16a085);
+            top: 150px;
+            right: 50px;
+        }
+        
+        .range-circle {
+            position: absolute;
+            border: 3px dashed;
+            border-radius: 50%;
+            opacity: 0;
+            transition: all 0.5s ease;
+            pointer-events: none;
+        }
+        
+        .range-a {
+            width: 200px;
+            height: 200px;
+            border-color: #9b59b6;
+            top: 50px;
+            left: -20px;
+        }
+        
+        .range-b {
+            width: 320px;
+            height: 320px;
+            border-color: #e67e22;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .range-c {
+            width: 200px;
+            height: 200px;
+            border-color: #1abc9c;
+            top: 50px;
+            right: -20px;
+        }
+        
+        .transmission {
+            position: absolute;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #fff, transparent);
+            opacity: 0;
+            border-radius: 2px;
+            pointer-events: none;
+        }
+        
+        .transmission.active {
+            animation: transmit 1s infinite;
+            opacity: 1;
+        }
+        
+        .transmission.collision {
+            background: linear-gradient(90deg, transparent, #e74c3c, transparent);
+            animation: collision 0.5s infinite;
+        }
+        
+        @keyframes transmit {
+            0%, 100% { opacity: 0.3; transform: scaleX(0.5); }
+            50% { opacity: 1; transform: scaleX(1); }
+        }
+        
+        @keyframes collision {
+            0%, 100% { opacity: 0.5; background: linear-gradient(90deg, transparent, #e74c3c, transparent); }
+            50% { opacity: 1; background: linear-gradient(90deg, transparent, #ff6b6b, transparent); }
+        }
+        
+        .status-panel {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .status-panel h4 {
+            margin-top: 0;
+            color: #ecf0f1;
+            text-align: center;
+        }
+        
+        .log-entry {
+            margin: 8px 0;
+            opacity: 0;
+            animation: fadeIn 0.5s ease forwards;
+            padding: 5px;
+            border-left: 3px solid #3498db;
+            padding-left: 10px;
+        }
+        
+        .log-entry.error {
+            border-left-color: #e74c3c;
+            color: #ff6b6b;
+        }
+        
+        .log-entry.success {
+            border-left-color: #27ae60;
+            color: #2ecc71;
+        }
+        
+        .log-entry.warning {
+            border-left-color: #f39c12;
+            color: #f1c40f;
+        }
+        
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 12px;
+            border: 2px solid #dee2e6;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .phase-indicator {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 15px 0;
+            padding: 10px;
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+            color: white;
+            border-radius: 8px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .phase-indicator.active {
+            opacity: 1;
+        }
+        
+        .rts-cts-frame {
+            position: absolute;
+            background: #3498db;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .rts-cts-frame.active {
+            opacity: 1;
+            animation: frameMove 2s ease-in-out;
+        }
+        
+        @keyframes frameMove {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        .collision-burst {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, #e74c3c, transparent);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .collision-burst.active {
+            animation: explode 1s ease-out;
+        }
+        
+        @keyframes explode {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.5); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(2); }
+        }
+        
+        .nav-timer {
+            position: absolute;
+            background: rgba(231, 76, 60, 0.9);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 50;
+        }
+        
+        .nav-timer.active {
+            opacity: 1;
+            animation: countdown 3s linear;
+        }
+        
+        @keyframes countdown {
+            0% { background: rgba(231, 76, 60, 0.9); }
+            50% { background: rgba(241, 196, 15, 0.9); }
+            100% { background: rgba(39, 174, 96, 0.9); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛡️ Hidden Terminal Problem & Solution</h1>
+        <p class="subtitle">Interactive demonstration of IEEE 802.11 wireless networking challenges</p>
+        
+        <div class="controls">
+            <button class="btn problem" id="showProblem">🚨 Show Hidden Terminal Problem</button>
+            <button class="btn solution" id="showSolution">✅ Show RTS/CTS Solution</button>
+            <button class="btn" id="toggleRanges">📡 Toggle Transmission Ranges</button>
+            <button class="btn" id="reset">🔄 Reset Animation</button>
+        </div>
+        
+        <div class="scenario-container">
+            <div class="scenario" id="problemScenario">
+                <h3>🚨 Hidden Terminal Problem</h3>
+                <div class="phase-indicator" id="problemPhase">Nodes A and C cannot detect each other</div>
+                <div class="network-area">
+                    <!-- Transmission ranges -->
+                    <div class="range-circle range-a" id="rangeA1"></div>
+                    <div class="range-circle range-b" id="rangeB1"></div>
+                    <div class="range-circle range-c" id="rangeC1"></div>
+                    
+                    <!-- Nodes -->
+                    <div class="node nodeA" id="nodeA1">A</div>
+                    <div class="node nodeB" id="nodeB1">B</div>
+                    <div class="node nodeC" id="nodeC1">C</div>
+                    
+                    <!-- Transmissions -->
+                    <div class="transmission" id="transAB1"></div>
+                    <div class="transmission" id="transCB1"></div>
+                    
+                    <!-- Collision effect -->
+                    <div class="collision-burst" id="collision1"></div>
+                </div>
+            </div>
+            
+            <div class="scenario" id="solutionScenario">
+                <h3>✅ RTS/CTS Solution</h3>
+                <div class="phase-indicator" id="solutionPhase">RTS/CTS prevents collisions</div>
+                <div class="network-area">
+                    <!-- Transmission ranges -->
+                    <div class="range-circle range-a" id="rangeA2"></div>
+                    <div class="range-circle range-b" id="rangeB2"></div>
+                    <div class="range-circle range-c" id="rangeC2"></div>
+                    
+                    <!-- Nodes -->
+                    <div class="node nodeA" id="nodeA2">A</div>
+                    <div class="node nodeB" id="nodeB2">B</div>
+                    <div class="node nodeC" id="nodeC2">C</div>
+                    
+                    <!-- Transmissions -->
+                    <div class="transmission" id="transAB2"></div>
+                    <div class="transmission" id="transCB2"></div>
+                    
+                    <!-- RTS/CTS frames -->
+                    <div class="rts-cts-frame" id="rtsFrame">RTS</div>
+                    <div class="rts-cts-frame" id="ctsFrame">CTS</div>
+                    
+                    <!-- NAV timers -->
+                    <div class="nav-timer" id="navTimerC">NAV: 3s</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(45deg, #9b59b6, #8e44ad);"></div>
+                <span><strong>Node A:</strong> Sender wanting to transmit to B</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(45deg, #e67e22, #d35400);"></div>
+                <span><strong>Node B:</strong> Access Point/Receiver</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(45deg, #1abc9c, #16a085);"></div>
+                <span><strong>Node C:</strong> Hidden terminal (cannot detect A)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(45deg, #3498db, #2980b9);"></div>
+                <span><strong>RTS/CTS:</strong> Control frames for collision avoidance</span>
+            </div>
+        </div>
+        
+        <div class="status-panel">
+            <h4>📋 Event Log & Protocol Analysis</h4>
+            <div id="logContent">
+                <div class="log-entry">Ready to demonstrate hidden terminal problem and solution...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class HiddenTerminalDemo {
+            constructor() {
+                this.isAnimating = false;
+                this.showingRanges = false;
+                this.currentAnimation = null;
+                
+                this.initializeElements();
+                this.bindEvents();
+                this.logEvent('🚀 Hidden Terminal Demo initialized - Click buttons to start!');
+            }
+            
+            initializeElements() {
+                this.elements = {
+                    showProblem: document.getElementById('showProblem'),
+                    showSolution: document.getElementById('showSolution'),
+                    toggleRanges: document.getElementById('toggleRanges'),
+                    reset: document.getElementById('reset'),
+                    logContent: document.getElementById('logContent'),
+                    problemScenario: document.getElementById('problemScenario'),
+                    solutionScenario: document.getElementById('solutionScenario'),
+                    problemPhase: document.getElementById('problemPhase'),
+                    solutionPhase: document.getElementById('solutionPhase')
+                };
+            }
+            
+            bindEvents() {
+                this.elements.showProblem.addEventListener('click', () => this.demonstrateProblem());
+                this.elements.showSolution.addEventListener('click', () => this.demonstrateSolution());
+                this.elements.toggleRanges.addEventListener('click', () => this.toggleTransmissionRanges());
+                this.elements.reset.addEventListener('click', () => this.resetAnimation());
+            }
+            
+            async demonstrateProblem() {
+                if (this.isAnimating) return;
+                
+                this.isAnimating = true;
+                this.elements.showProblem.disabled = true;
+                this.elements.problemScenario.classList.add('active');
+                this.elements.solutionScenario.classList.remove('active');
+                
+                this.logEvent('🚨 Starting Hidden Terminal Problem demonstration...');
+                
+                // Phase 1: Setup
+                this.updatePhase('problemPhase', 'Setting up network topology...');
+                await this.delay(1000);
+                
+                // Phase 2: Node A wants to transmit
+                this.updatePhase('problemPhase', 'Node A wants to transmit to B');
+                this.logEvent('📡 Node A: Sensing channel... appears free!');
+                await this.delay(1500);
+                
+                // Phase 3: Node C also wants to transmit
+                this.updatePhase('problemPhase', 'Node C also senses free channel');
+                this.logEvent('📡 Node C: Sensing channel... also appears free!');
+                this.logEvent('⚠️  Problem: A and C cannot detect each other');
+                await this.delay(1500);
+                
+                // Phase 4: Both start transmitting
+                this.updatePhase('problemPhase', 'Both nodes transmit simultaneously!');
+                this.logEvent('🔄 Node A: Starting transmission to B');
+                this.logEvent('🔄 Node C: Starting transmission to B');
+                
+                this.startTransmission('transAB1', 'nodeA1', 'nodeB1');
+                this.startTransmission('transCB1', 'nodeC1', 'nodeB1', true);
+                await this.delay(1000);
+                
+                // Phase 5: Collision at B
+                this.updatePhase('problemPhase', 'COLLISION at Node B!');
+                this.logEvent('💥 COLLISION: Both signals arrive at B simultaneously');
+                this.logEvent('❌ Data corrupted - transmission failed');
+                this.showCollision('collision1');
+                await this.delay(2000);
+                
+                // Phase 6: Consequences
+                this.updatePhase('problemPhase', 'Retransmissions needed - efficiency lost');
+                this.logEvent('🔄 Both nodes will retry transmission');
+                this.logEvent('📉 Network throughput degraded');
+                
+                this.stopAllTransmissions('1');
+                this.elements.showProblem.disabled = false;
+                this.isAnimating = false;
+            }
+            
+            async demonstrateSolution() {
+                if (this.isAnimating) return;
+                
+                this.isAnimating = true;
+                this.elements.showSolution.disabled = true;
+                this.elements.solutionScenario.classList.add('active');
+                this.elements.problemScenario.classList.remove('active');
+                
+                this.logEvent('✅ Starting RTS/CTS Solution demonstration...');
+                
+                // Phase 1: Node A sends RTS
+                this.updatePhase('solutionPhase', 'Node A sends RTS to B');
+                this.logEvent('📤 Node A: Sending RTS (Request to Send) to B');
+                this.showRTSFrame();
+                await this.delay(1500);
+                
+                // Phase 2: Node B responds with CTS
+                this.updatePhase('solutionPhase', 'Node B responds with CTS');
+                this.logEvent('📤 Node B: Sending CTS (Clear to Send) back to A');
+                this.logEvent('👂 Node C: Overhears CTS - knows channel is busy');
+                this.showCTSFrame();
+                await this.delay(1500);
+                
+                // Phase 3: Node C sets NAV
+                this.updatePhase('solutionPhase', 'Node C sets NAV timer');
+                this.logEvent('⏰ Node C: Setting NAV (Network Allocation Vector)');
+                this.logEvent('🚫 Node C: Deferring transmission for duration');
+                this.showNAVTimer();
+                await this.delay(1500);
+                
+                // Phase 4: Node A transmits safely
+                this.updatePhase('solutionPhase', 'Node A transmits data safely');
+                this.logEvent('📡 Node A: Transmitting data to B (no collision!)');
+                this.startTransmission('transAB2', 'nodeA2', 'nodeB2');
+                await this.delay(2000);
+                
+                // Phase 5: Successful transmission
+                this.updatePhase('solutionPhase', 'Transmission successful!');
+                this.logEvent('✅ Success: Data received correctly at B');
+                this.logEvent('📝 Node B: Sending ACK to A');
+                await this.delay(1500);
+                
+                // Phase 6: Node C can now transmit
+                this.updatePhase('solutionPhase', 'NAV expires - Node C can transmit');
+                this.logEvent('⏰ Node C: NAV timer expired');
+                this.logEvent('📡 Node C: Now free to send RTS and transmit');
+                this.stopAllTransmissions('2');
+                this.hideRTSCTSFrames();
+                await this.delay(1000);
+                
+                this.logEvent('🎉 RTS/CTS successfully prevented collision!');
+                this.elements.showSolution.disabled = false;
+                this.isAnimating = false;
+            }
+            
+            toggleTransmissionRanges() {
+                this.showingRanges = !this.showingRanges;
+                const ranges = document.querySelectorAll('.range-circle');
+                
+                ranges.forEach(range => {
+                    range.style.opacity = this.showingRanges ? '0.7' : '0';
+                });
+                
+                this.elements.toggleRanges.textContent = this.showingRanges ? 
+                    '📡 Hide Transmission Ranges' : '📡 Show Transmission Ranges';
+                
+                this.logEvent(this.showingRanges ? 
+                    '👁️ Transmission ranges visible' : 
+                    '👁️ Transmission ranges hidden');
+            }
+            
+            resetAnimation() {
+                this.isAnimating = false;
+                this.currentAnimation = null;
+                
+                // Reset all visual elements
+                this.stopAllTransmissions('1');
+                this.stopAllTransmissions('2');
+                this.hideCollision('collision1');
+                this.hideRTSCTSFrames();
+                this.hideNAVTimer();
+                
+                // Reset scenarios
+                this.elements.problemScenario.classList.remove('active');
+                this.elements.solutionScenario.classList.remove('active');
+                
+                // Reset buttons
+                this.elements.showProblem.disabled = false;
+                this.elements.showSolution.disabled = false;
+                
+                // Reset phases
+                this.updatePhase('problemPhase', 'Ready to demonstrate problem');
+                this.updatePhase('solutionPhase', 'Ready to show solution');
+                
+                // Clear log
+                this.elements.logContent.innerHTML = '';
+                this.logEvent('🔄 Animation reset - ready for new demonstration');
+            }
+            
+            startTransmission(id, fromNode, toNode, isCollision = false) {
+                const transmission = document.getElementById(id);
+                const from = document.getElementById(fromNode);
+                const to = document.getElementById(toNode);
+                
+                if (!transmission || !from || !to) return;
+                
+                const fromRect = from.getBoundingClientRect();
+                const toRect = to.getBoundingClientRect();
+                const containerRect = transmission.parentElement.getBoundingClientRect();
+                
+                const startX = fromRect.left - containerRect.left + from.offsetWidth/2;
+                const startY = fromRect.top - containerRect.top + from.offsetHeight/2;
+                const endX = toRect.left - containerRect.left + to.offsetWidth/2;
+                const endY = toRect.top - containerRect.top + to.offsetHeight/2;
+                
+                const distance = Math.sqrt((endX - startX)**2 + (endY - startY)**2);
+                const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
+                
+                transmission.style.left = startX + 'px';
+                transmission.style.top = startY + 'px';
+                transmission.style.width = distance + 'px';
+                transmission.style.transform = `rotate(${angle}deg)`;
+                transmission.classList.add('active');
+                
+                if (isCollision) {
+                    transmission.classList.add('collision');
+                }
+            }
+            
+            stopAllTransmissions(suffix) {
+                const transmissions = [
+                    document.getElementById('transAB' + suffix),
+                    document.getElementById('transCB' + suffix)
+                ];
+                
+                transmissions.forEach(trans => {
+                    if (trans) {
+                        trans.classList.remove('active', 'collision');
+                    }
+                });
+            }
+            
+            showCollision(id) {
+                const collision = document.getElementById(id);
+                if (collision) {
+                    collision.classList.add('active');
+                    setTimeout(() => collision.classList.remove('active'), 1000);
+                }
+            }
+            
+            hideCollision(id) {
+                const collision = document.getElementById(id);
+                if (collision) {
+                    collision.classList.remove('active');
+                }
+            }
+            
+            showRTSFrame() {
+                const rts = document.getElementById('rtsFrame');
+                const nodeA = document.getElementById('nodeA2');
+                const nodeB = document.getElementById('nodeB2');
+                
+                if (rts && nodeA && nodeB) {
+                    const midX = (nodeA.offsetLeft + nodeB.offsetLeft) / 2;
+                    const midY = nodeA.offsetTop - 20;
+                    
+                    rts.style.left = midX + 'px';
+                    rts.style.top = midY + 'px';
+                    rts.classList.add('active');
+                }
+            }
+            
+            showCTSFrame() {
+                const cts = document.getElementById('ctsFrame');
+                const nodeB = document.getElementById('nodeB2');
+                const nodeC = document.getElementById('nodeC2');
+                
+                if (cts && nodeB && nodeC) {
+                    const midX = (nodeB.offsetLeft + nodeC.offsetLeft) / 2;
+                    const midY = nodeB.offsetTop - 20;
+                    
+                    cts.style.left = midX + 'px';
+                    cts.style.top = midY + 'px';
+                    cts.textContent = 'CTS';
+                    cts.classList.add('active');
+                }
+            }
+            
+            showNAVTimer() {
+                const nav = document.getElementById('navTimerC');
+                const nodeC = document.getElementById('nodeC2');
+                
+                if (nav && nodeC) {
+                    nav.style.left = (nodeC.offsetLeft + 10) + 'px';
+                    nav.style.top = (nodeC.offsetTop + 70) + 'px';
+                    nav.classList.add('active');
+                }
+            }
+            
+            hideRTSCTSFrames() {
+                const frames = ['rtsFrame', 'ctsFrame'];
+                frames.forEach(frameId => {
+                    const frame = document.getElementById(frameId);
+                    if (frame) {
+                        frame.classList.remove('active');
+                    }
+                });
+            }
+            
+            hideNAVTimer() {
+                const nav = document.getElementById('navTimerC');
+                if (nav) {
+                    nav.classList.remove('active');
+                }
+            }
+            
+            updatePhase(phaseId, text) {
+                const phase = document.getElementById(phaseId);
+                if (phase) {
+                    phase.textContent = text;
+                    phase.classList.remove('active');
+                    setTimeout(() => phase.classList.add('active'), 100);
+                }
+            }
+            
+            logEvent(message) {
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                
+                // Add appropriate styling based on message content
+                if (message.includes('COLLISION') || message.includes('failed') || message.includes('Problem')) {
+                    logEntry.classList.add('error');
+                } else if (message.includes('Success') || message.includes('successful') || message.includes('✅')) {
+                    logEntry.classList.add('success');
+                } else if (message.includes('⚠️') || message.includes('Problem')) {
+                    logEntry.classList.add('warning');
+                }
+                
+                logEntry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+                this.elements.logContent.appendChild(logEntry);
+                this.elements.logContent.scrollTop = this.elements.logContent.scrollHeight;
+                
+                // Limit log entries to prevent overflow
+                const entries = this.elements.logContent.querySelectorAll('.log-entry');
+                if (entries.length > 15) {
+                    entries[0].remove();
+                }
+            }
+            
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+        
+        // Initialize the demo when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const demo = new HiddenTerminalDemo();
+            
+            // Add hover effects for nodes
+            document.querySelectorAll('.node').forEach(node => {
+                node.addEventListener('mouseenter', () => {
+                    const nodeId = node.id;
+                    const nodeType = node.textContent;
+                    demo.logEvent(`🖱️ Hovering over Node ${nodeType} - ${getNodeDescription(nodeType)}`);
+                });
+            });
+            
+            function getNodeDescription(nodeType) {
+                switch(nodeType) {
+                    case 'A': return 'Sender node (wants to transmit data)';
+                    case 'B': return 'Access Point/Base Station (receives data)';
+                    case 'C': return 'Hidden terminal (cannot detect Node A)';
+                    default: return 'Wireless network node';
+                }
+            }
+            
+            // Add educational tooltips
+            const educationalTips = [
+                "💡 Tip: The hidden terminal problem occurs in wireless networks where nodes are within range of a base station but not of each other.",
+                "💡 Tip: CSMA/CD (Collision Detection) doesn't work in wireless networks because nodes can't detect collisions at the receiver.",
+                "💡 Tip: RTS/CTS adds overhead but significantly reduces collision probability in wireless networks.",
+                "💡 Tip: The NAV (Network Allocation Vector) is like a 'busy signal' that tells nodes to wait before transmitting.",
+                "💡 Tip: IEEE 802.11 uses CSMA/CA (Collision Avoidance) instead of CSMA/CD for wireless networks."
+            ];
+            
+            let tipIndex = 0;
+            setInterval(() => {
+                if (!demo.isAnimating) {
+                    demo.logEvent(educationalTips[tipIndex % educationalTips.length]);
+                    tipIndex++;
+                }
+            }, 30000); // Show tip every 30 seconds when not animating
+        });
+    </script>
+</body>
+</html>
